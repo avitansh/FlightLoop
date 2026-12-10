@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlightLoop</string>
+    <string name="channel_tracking">Flight tracking</string>
+    <string name="channel_tracking_description">Shown while FlightLoop is following a flight</string>
+    <string name="dedication">This app helps families whose members travel often receive automatic updates from the traveler. Thanks to Yogi for help.\nCopyright Aviamitech, 2026.</string>
+</resources>
