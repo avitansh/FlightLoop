@@ -45,8 +45,10 @@ flowchart TD
 
     classDef text fill:#e6f6ea,stroke:#2f9e44,color:#111111,stroke-width:2px
     classDef ask fill:#fff4d6,stroke:#b7791f,color:#111111,stroke-width:2px
+    classDef default fill:#eaf2ff,stroke:#1f6feb,color:#111111,stroke-width:1.5px
     class details,delay,gate,atAirport,atGate,boarded,cancelText,departed,landed,left text
     class listed,cancelled,departs,connection,away ask
+    style before fill:#f6f8fa,stroke:#8b949e,color:#111111
     linkStyle default stroke:#1f6feb,stroke-width:2.5px
 ```
 
@@ -85,6 +87,7 @@ flowchart TD
     retry --> schedule
 
     classDef ask fill:#fff4d6,stroke:#b7791f,color:#111111,stroke-width:2px
+    classDef default fill:#eaf2ff,stroke:#1f6feb,color:#111111,stroke-width:1.5px
     class final,news,ok ask
     linkStyle default stroke:#1f6feb,stroke-width:2.5px
 ```
