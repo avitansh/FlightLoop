@@ -74,7 +74,8 @@ the phone while a flight is being followed.
 
 1. Add `AIRLABS_API_KEY=your-key` to `local.properties` and build. The key is built into the APK,
    so there is nothing to type on the phone, and the APK should not be shared.
-2. Install `app/build/outputs/apk/debug/app-debug.apk` (allow installs from the source you used).
+2. Install the APK on the phone: see [Load it onto a phone](#load-it-onto-a-phone) below. Build
+   `app-debug.apk` with `gradlew.bat assembleDebug`, or the signed `app-release.apk`.
 3. Add the people to text, from your contacts or by typing a number, then use "Send a test text".
    No contacts permission is needed: Android's own picker hands over just the number chosen.
 4. Work through the "Finish setup" card on the home screen: SMS, notifications, background
@@ -91,9 +92,9 @@ Requires JDK 17 or newer and the Android SDK (platform 37.2, build-tools 36.0.0)
 `local.properties` at the SDK with `sdk.dir=...`.
 
 ```
-gradlew.bat assembleDebug        # build the APK
 gradlew.bat testDebugUnitTest    # run the unit tests
-gradlew.bat assembleRelease      # build the APK to share with other people
+gradlew.bat assembleDebug        # APK for testing: app\build\outputs\apk\debug\app-debug.apk
+gradlew.bat assembleRelease      # signed APK to share: app\build\outputs\apk\release\app-release.apk
 ```
 
 The release APK is signed when `local.properties` has `RELEASE_STORE_PASSWORD=...` and the key
@@ -104,6 +105,41 @@ installed over a debug build, or the other way round, without uninstalling first
 
 Debug builds also trust CA certificates installed on the device, so they work in an emulator on a
 network that inspects HTTPS. Release builds trust only the system certificates.
+
+Raise `versionCode` by one and set `versionName` in `app/build.gradle.kts` for every release (a
+phone refuses an update whose `versionCode` is not higher), and add the change to
+[CHANGELOG.md](CHANGELOG.md).
+
+## Load it onto a phone
+
+Either over a USB cable from the PC, or by sending the APK file to the phone.
+
+### Over USB
+
+1. On the phone, turn on Developer options (Settings, About phone, Software information, then tap
+   "Build number" seven times). In Developer options, turn on **USB debugging**. On Samsung
+   phones, also turn off Auto Blocker (Settings, Security and privacy), which blocks USB
+   debugging.
+2. Connect the phone, unlock it, and choose **File transfer** in the USB notification. Accept
+   "Allow USB debugging?" and tick "Always allow".
+3. In a terminal, from the project folder, check that the phone is listed, then install:
+
+```
+%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe devices
+%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe install -r app\build\outputs\apk\release\app-release.apk
+```
+
+`-r` replaces the installed copy and keeps its people, flights and settings. If `devices` shows
+nothing, unplug and reconnect, try another USB port or cable (some cables only charge), and check
+the two phone settings above. If the install says the signatures do not match, the phone has a
+build signed with a different key (for example a debug build): uninstall FlightLoop on the phone
+first, which loses its saved data.
+
+### By file
+
+Send `app-release.apk` to the phone (Dropbox, email, a cable copy) and open it there. Allow
+installs from that source when asked. An APK installed this way is updated the same way, as long
+as it is signed with the same key.
 
 ## Code layout
 
