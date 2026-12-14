@@ -3,6 +3,19 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.2.0 (14 December 2026)
+
+A new look for the main page.
+
+- An opening screen with the Aviamitech logo, shown for about three seconds or until tapped.
+- One light blue page colour for the main page, Settings and the opening screen, running to the
+  edges of the screen.
+- The flight card is laid out like a boarding pass: the two airports with their times and gates,
+  and a coloured badge for the flight's state (On time, Delayed, In the air, Landed and so on).
+- A line of dots replaces the row of stage chips. "At gate" and "Boarded" are now buttons.
+- A flight's texts are folded to one line, such as "3 texts sent", and open when tapped. A text
+  that failed stays in view.
+
 ## 0.1.1 (10 December 2026)
 
 Fixed

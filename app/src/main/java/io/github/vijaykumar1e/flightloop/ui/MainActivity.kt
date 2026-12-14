@@ -39,13 +39,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         // The top bar is coloured in both light and dark mode, so the status bar icons over it are always light.
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            // No whitish strip behind the navigation buttons: the page colour runs to the bottom of the screen.
+            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         setContent {
             FlightLoopTheme {
                 var showSettings by rememberSaveable { mutableStateOf(false) }
+                // Shown each time the app starts afresh, but not again when the phone is turned sideways.
+                var showSplash by rememberSaveable { mutableStateOf(true) }
                 val state by Store.state.collectAsStateWithLifecycle()
                 BackHandler(enabled = showSettings) { showSettings = false }
-                if (showSettings) {
+                if (showSplash) {
+                    SplashScreen(onDone = { showSplash = false })
+                } else if (showSettings) {
                     SettingsScreen(state, onBack = { showSettings = false })
                 } else {
                     HomeScreen(state, onOpenSettings = { showSettings = true })
@@ -60,6 +69,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// The page colour of the whole app in light mode: main page, Settings and the opening screen.
+val AppBackground = Color(0xFFD7EAF6)
+
 // One fixed accent, taken from the blue of the Aviamitech logo, so the app looks the same on every phone.
 private val LightColors = lightColorScheme(
     primary = Color(0xFF00668A),
@@ -70,19 +82,19 @@ private val LightColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFD0E6F2),
     onSecondaryContainer = Color(0xFF081E27),
-    background = Color(0xFFF7FAFC),
+    background = AppBackground,
     onBackground = Color(0xFF181C1E),
-    surface = Color(0xFFF7FAFC),
+    surface = AppBackground,
     onSurface = Color(0xFF181C1E),
-    surfaceVariant = Color(0xFFDCE4E9),
+    surfaceVariant = Color(0xFFC9DCE8),
     onSurfaceVariant = Color(0xFF40484C),
-    outline = Color(0xFF70787D),
-    outlineVariant = Color(0xFFC0C8CD),
+    outline = Color(0xFF60737E),
+    outlineVariant = Color(0xFFAFC4D1),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF1F5F7),
-    surfaceContainer = Color(0xFFEBF0F3),
-    surfaceContainerHigh = Color(0xFFE6ECEF),
-    surfaceContainerHighest = Color(0xFFE0E7EB),
+    surfaceContainerLow = Color(0xFFEAF4FA),
+    surfaceContainer = Color(0xFFE2EFF7),
+    surfaceContainerHigh = Color(0xFFEAF4FA),
+    surfaceContainerHighest = Color(0xFFC3D8E6),
 )
 
 private val DarkColors = darkColorScheme(

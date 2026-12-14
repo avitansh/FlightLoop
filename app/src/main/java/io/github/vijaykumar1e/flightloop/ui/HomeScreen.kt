@@ -5,7 +5,12 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,18 +20,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,26 +70,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.vijaykumar1e.flightloop.R
 import io.github.vijaykumar1e.flightloop.api.FlightSource
 import io.github.vijaykumar1e.flightloop.logic.AirportExit
+import io.github.vijaykumar1e.flightloop.logic.BadgeTone
+import io.github.vijaykumar1e.flightloop.logic.FlightBadge
 import io.github.vijaykumar1e.flightloop.logic.FlightMatcher
 import io.github.vijaykumar1e.flightloop.logic.FlightStep
 import io.github.vijaykumar1e.flightloop.logic.FlightSteps
+import io.github.vijaykumar1e.flightloop.logic.FlightSummary
 import io.github.vijaykumar1e.flightloop.logic.Messages
 import io.github.vijaykumar1e.flightloop.logic.OutboxPlanner
 import io.github.vijaykumar1e.flightloop.logic.SentText
 import io.github.vijaykumar1e.flightloop.logic.StepState
+import io.github.vijaykumar1e.flightloop.logic.TimeFmt
 import io.github.vijaykumar1e.flightloop.model.AppState
-import io.github.vijaykumar1e.flightloop.model.EventKind
 import io.github.vijaykumar1e.flightloop.model.FlightPhase
 import io.github.vijaykumar1e.flightloop.model.FlightSnapshot
 import io.github.vijaykumar1e.flightloop.model.Progress
@@ -297,40 +320,66 @@ private fun FlightCard(flight: TrackedFlight, messages: Messages, steps: List<Fl
     // Greyed out once it has landed: nothing more is expected of it.
     val over = done || (s != null && s.progress >= Progress.LANDED)
     val date = runCatching { LocalDate.parse(flight.date).format(CARD_DATE) }.getOrDefault(flight.date)
-    val status = when {
-        s == null && done -> "Not tracked"
-        s == null -> "Saved. FlightLoop will pick it up about ${FlightSource.provider.aheadText} before departure."
-        done -> "Finished. ${messages.statusLine(s)}"
-        else -> messages.statusLine(s)
+    val badge = when {
+        s != null -> FlightSummary.badge(s)
+        done -> FlightBadge("Not tracked", BadgeTone.QUIET)
+        else -> FlightBadge("Saved", BadgeTone.QUIET)
     }
 
-    // A flight still in progress gets a blue tint; once over it drops back to grey.
+    // A flight still in progress is the page colour with a thin outline; once over it drops back to grey.
     val scheme = MaterialTheme.colorScheme
-    val container = if (over) scheme.surfaceContainerHighest else scheme.primaryContainer.copy(alpha = 0.55f).compositeOver(scheme.surface)
+    val dark = isSystemInDarkTheme()
+    val container = when {
+        over -> scheme.surfaceContainerHighest
+        dark -> scheme.primaryContainer.copy(alpha = 0.55f).compositeOver(scheme.surface)
+        else -> scheme.background
+    }
     Card(
         modifier = Modifier.fillMaxWidth().alpha(if (over) 0.5f else 1f),
         colors = CardDefaults.cardColors(containerColor = container),
+        border = if (!over && !dark) BorderStroke(1.dp, scheme.outlineVariant) else null,
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                if (s != null) "${s.ident}  ${s.origin.code} to ${s.destination.code}" else flight.ident,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (over) scheme.onSurface else scheme.primary,
-            )
-            Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(status, style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        s?.ident ?: flight.ident,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (over) scheme.onSurface else scheme.primary,
+                    )
+                    Text(date, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+                BadgePill(badge)
+            }
+            if (s != null) {
+                RouteRow(s, messages.fmt)
+            } else if (!done) {
+                Text(
+                    "FlightLoop will pick it up about ${FlightSource.provider.aheadText} before departure.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
             flight.lastError?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            if (steps.isNotEmpty()) {
+            if (steps.isNotEmpty()) ProgressLine(steps, container)
+            val tappable = steps.filter { it.state == StepState.CAN_TAP && it.tap != null }
+            if (tappable.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    for (step in steps) {
-                        StepChip(step, Modifier.align(Alignment.CenterVertically)) { kind ->
-                            Tracker.manual(context, flight.id, kind)
-                        }
+                    Text(
+                        "Tap to text:",
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    for (step in tappable) {
+                        Button(
+                            onClick = { step.tap?.let { Tracker.manual(context, flight.id, it) } },
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                        ) { Text(step.label) }
                     }
                 }
             }
@@ -345,45 +394,177 @@ private fun FlightCard(flight: TrackedFlight, messages: Messages, steps: List<Fl
             }
             if (texts.isNotEmpty()) {
                 HorizontalDivider()
-                for (line in texts) SentTextRow(line)
+                TextsSection(flight.id, texts)
+            }
+        }
+    }
+}
+
+/** The flight's state in a small coloured pill: green when all is well, amber for a change, red for bad news. */
+@Composable
+private fun BadgePill(badge: FlightBadge) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    val (fill, text) = when (badge.tone) {
+        BadgeTone.GOOD -> if (dark) Color(0xFF1F4D2E) to Color(0xFFB7E4C1) else Color(0xFFD3EEDA) to Color(0xFF14532D)
+        BadgeTone.WARN -> if (dark) Color(0xFF5C3D00) to Color(0xFFFFDDA8) else Color(0xFFFFE0A8) to Color(0xFF6B3F00)
+        BadgeTone.BAD -> scheme.errorContainer to scheme.onErrorContainer
+        BadgeTone.QUIET -> scheme.surfaceVariant to scheme.onSurfaceVariant
+    }
+    Surface(shape = RoundedCornerShape(50), color = fill) {
+        Text(
+            badge.label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            style = MaterialTheme.typography.labelLarge,
+            color = text,
+        )
+    }
+}
+
+/** The two airports side by side, like a boarding pass: code, time, then gate. */
+@Composable
+private fun RouteRow(s: FlightSnapshot, fmt: TimeFmt) {
+    val scheme = MaterialTheme.colorScheme
+    val departed = s.progress != Progress.NONE
+    val line = scheme.outline.copy(alpha = 0.6f)
+    Row(verticalAlignment = Alignment.Top) {
+        RouteEnd(
+            code = s.origin.code,
+            time = FlightSummary.departureTime(s)?.let { fmt.time(it, s.origin.timezone) },
+            note = listOfNotNull(if (departed) "Departed" else "Departs", s.gateOrigin?.let { "gate $it" }).joinToString(", "),
+            extra = s.scheduledDeparture?.takeIf { FlightSummary.departureMoved(s) }?.let { "was ${fmt.time(it, s.origin.timezone)}" },
+            alignment = Alignment.Start,
+        )
+        Row(
+            modifier = Modifier.weight(1f).padding(start = 12.dp, end = 12.dp, top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HorizontalDivider(Modifier.weight(1f), color = line)
+            Icon(
+                painterResource(R.drawable.ic_stat_flight),
+                contentDescription = "to",
+                // The drawing points up; turned a quarter it flies towards the arrival airport.
+                modifier = Modifier.padding(horizontal = 6.dp).size(22.dp).rotate(90f),
+                tint = scheme.primary,
+            )
+            HorizontalDivider(Modifier.weight(1f), color = line)
+        }
+        RouteEnd(
+            code = s.destination.code,
+            time = FlightSummary.arrivalTime(s)?.let { fmt.time(it, s.destination.timezone) },
+            note = listOfNotNull(
+                when {
+                    s.progress == Progress.ARRIVED -> "Arrived"
+                    s.progress == Progress.LANDED -> "Landed"
+                    else -> "Arrives"
+                },
+                s.gateDestination?.let { "gate $it" },
+            ).joinToString(", "),
+            extra = s.baggageClaim?.takeIf { s.progress >= Progress.LANDED }?.let { "Baggage claim $it" },
+            alignment = Alignment.End,
+        )
+    }
+}
+
+@Composable
+private fun RouteEnd(code: String, time: String?, note: String, extra: String?, alignment: Alignment.Horizontal) {
+    val scheme = MaterialTheme.colorScheme
+    Column(horizontalAlignment = alignment) {
+        Text(code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(time ?: "Time not published", style = MaterialTheme.typography.titleMedium)
+        Text(note, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        extra?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
+    }
+}
+
+/**
+ * The journey as a line of dots. A dot is filled with a tick once its text has gone out, and the line
+ * is coloured up to the furthest one. [behind] is the card's colour, so an empty dot hides the line under it.
+ */
+@Composable
+private fun ProgressLine(steps: List<FlightStep>, behind: Color) {
+    val scheme = MaterialTheme.colorScheme
+    val on = scheme.primary
+    val off = scheme.outline.copy(alpha = 0.55f)
+    val reached = steps.indexOfLast { it.state == StepState.SENT }
+    Row(Modifier.fillMaxWidth()) {
+        steps.forEachIndexed { i, step ->
+            val sent = step.state == StepState.SENT
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(24.dp).drawBehind {
+                        val y = size.height / 2
+                        val width = 2.dp.toPx()
+                        if (i > 0) drawLine(if (i <= reached) on else off, Offset(0f, y), Offset(size.width / 2, y), width)
+                        if (i < steps.lastIndex) {
+                            drawLine(if (i < reached) on else off, Offset(size.width / 2, y), Offset(size.width, y), width)
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(if (sent) on else behind)
+                            .border(2.dp, if (sent) on else off, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (sent) {
+                            Icon(Icons.Filled.Check, contentDescription = "sent", modifier = Modifier.size(14.dp), tint = scheme.onPrimary)
+                        }
+                    }
+                }
+                Text(
+                    step.label,
+                    // Small enough that "Departed" stays on one line across six stages on a narrow phone.
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = if (sent) scheme.onSurface else scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
             }
         }
     }
 }
 
 /**
- * One stage of the journey. Grey with a tick once its text has gone out; solid blue when it is
- * waiting for a tap; outlined in blue when it will happen by itself.
+ * A flight's texts, folded to one line until tapped. While folded, the latest text is shown in brief
+ * and any that failed stay in view, so a problem is never hidden.
  */
 @Composable
-private fun StepChip(step: FlightStep, modifier: Modifier, onTap: (EventKind) -> Unit) {
+private fun TextsSection(flightId: String, texts: List<SentText>) {
+    var open by rememberSaveable(flightId) { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(50)
-    val sent = step.state == StepState.SENT
-    val tap = step.tap.takeIf { step.state == StepState.CAN_TAP }
-    val textColor = when {
-        sent -> scheme.onSurface.copy(alpha = 0.45f)
-        tap != null -> scheme.onPrimary
-        else -> scheme.primary
-    }
-    val fill = when {
-        sent -> scheme.onSurface.copy(alpha = 0.10f)
-        tap != null -> scheme.primary
-        else -> Color.Transparent
-    }
-    val border = if (sent || tap != null) null else BorderStroke(1.5.dp, scheme.primary)
-    val label: @Composable () -> Unit = {
-        Text(
-            if (sent) "\u2713 ${step.label}" else step.label,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = textColor,
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { open = !open },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(FlightSummary.textsLine(texts), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        Icon(
+            if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+            contentDescription = if (open) "Hide texts" else "Show texts",
+            tint = scheme.onSurfaceVariant,
         )
     }
-    if (tap != null) {
-        Surface(onClick = { onTap(tap) }, modifier = modifier, shape = shape, color = fill, border = border, content = label)
+    if (open) {
+        for (line in texts) SentTextRow(line)
     } else {
-        Surface(modifier = modifier, shape = shape, color = fill, border = border, content = label)
+        val failed = texts.filter { it.status == SmsStatus.FAILED }
+        for (line in failed) SentTextRow(line)
+        if (failed.isEmpty()) {
+            Text(
+                "Latest: ${texts.last().text}",
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.outline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

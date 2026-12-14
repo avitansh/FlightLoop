@@ -31,7 +31,7 @@ class TimeFmt(use24h: Boolean) {
 }
 
 /** Wording of every text. Departure times are local to the origin, arrival times local to the destination. */
-class Messages(private val fmt: TimeFmt) {
+class Messages(val fmt: TimeFmt) {
 
     fun shared(s: FlightSnapshot): String {
         val route = "${s.ident} ${s.origin.code} to ${s.destination.code}"

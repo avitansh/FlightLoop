@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.FlightLoop" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.FlightLoop" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
     <color name="ic_launcher_background">#1E5AA8</color>
+    <!-- The page colour, so there is no white or brown flash while the app starts. Keep in step with AppBackground. -->
+    <color name="splash_background">#D7EAF6</color>
 </resources>

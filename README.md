@@ -41,9 +41,24 @@ Every kind of text has its own switch in Settings, and all are on to begin with.
 | Left the airport | The phone moves away from the arrival airport within three hours of landing |
 
 "Left the airport" is skipped when another tracked flight leaves the same airport within 12
-hours, because that is a connection; the texts above then run for that flight instead. Each
-flight's card on the home screen has a row of stages (Flight, At gate, Boarded, Departed, Landed,
-Left airport) that turn grey with a tick as each text goes out, and lists the texts themselves.
+hours, because that is a connection; the texts above then run for that flight instead.
+
+## The screens
+
+The app opens on a short screen with the Aviamitech logo (about three seconds, or tap to skip).
+The main page, Settings and that screen share one light blue colour. Each flight's card shows:
+
+- the flight number and date, with a coloured badge for its state: On time, Delayed 40 min,
+  Early, Left the gate, In the air, Landed, Arrived, Cancelled or Diverted;
+- the two airports like a boarding pass, with the departure and arrival times, gates, and
+  baggage claim once landed. Actual times replace the planned ones as they become known, and a
+  moved departure also shows "was 2:30 PM";
+- a line of dots for the stages (Flight, At gate, Boarded, Departed, Landed, Left airport). A
+  dot turns solid with a tick as each text goes out, and the line fills in behind it;
+- "At gate" and "Boarded" buttons while they can be tapped;
+- the texts themselves, folded to one line such as "3 texts sent". Tap it to see them all. A text
+  that failed stays in view even when folded.
+
 The card is greyed out once the flight has landed. Removing a flight also clears its texts from
 the app. Texts sent with "Send a test text" are listed separately and have their own Clear
 button.
@@ -94,9 +109,9 @@ network that inspects HTTPS. Release builds trust only the system certificates.
 
 | Folder | Contents |
 |---|---|
-| `logic/` | Event detection, message wording, check schedule, text queue rules. Plain Kotlin, unit tested. |
+| `logic/` | Event detection, message wording, check schedule, text queue rules, and the card's badge and summary lines. Plain Kotlin, unit tested. |
 | `api/` | AirLabs client and JSON parsing. The FlightAware AeroAPI client is kept but not used. |
 | `tracking/` | Background service, alarms, location check, and the `Tracker` that ties it together. |
 | `sms/` | Sending texts and recording delivery results. |
-| `ui/` | Home and Settings screens (Jetpack Compose). |
+| `ui/` | Opening, Home and Settings screens (Jetpack Compose). |
 | `data/` | App state, saved as one private JSON file. |

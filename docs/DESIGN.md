@@ -58,8 +58,9 @@ Notes:
 - Pushback and take-off produce one "Departed" text, whichever is reported first.
 - AirLabs does not flag diversions, so the "diverted" text in the code is not triggered at present.
 - The flight's card is greyed out from "Landed" onwards.
-- Under each flight, a row of stages shows what has been texted (grey with a tick), what can be
-  tapped (solid) and what will happen by itself (outlined). A stage whose text will not be sent
+- Under each flight, a line of dots shows the journey: a dot is solid with a tick once its text
+  has been sent, and empty while the text is still to come. "At gate" and "Boarded" also appear
+  as buttons while they can be tapped. A stage whose text will not be sent
   is left out.
 - "Left the airport" only counts once the phone has been seen at the airport, or 45 minutes after
   landing. A runway can be further than 2.5 km from the terminal, so the first position after
@@ -144,7 +145,10 @@ It keeps the checks running on time and carries the "At gate" and "Boarded" butt
 | Wording | `logic/Messages.kt` | The text of every message |
 | Check timing | `logic/PollSchedule.kt` | When the next check is due |
 | Leaving the airport | `logic/AirportExit.kt` | The exit and connection rules |
-| Stage tabs | `logic/FlightSteps.kt` | Which stages to show under a flight, and their state |
+| Stage dots | `logic/FlightSteps.kt` | Which stages to show under a flight, and their state |
+| Card summary | `logic/FlightSummary.kt` | The status badge, delay measure, actual or planned times, and the folded texts line |
+| Opening screen | `ui/SplashScreen.kt` | The logo screen shown at start |
+| Screens and colours | `ui/HomeScreen.kt`, `ui/MainActivity.kt` | The flight card, and the page colour shared by every screen |
 | Text queue | `logic/OutboxPlanner.kt` | What to send, retry or drop |
 | Flight data | `api/AirLabsApi.kt` | AirLabs requests and JSON parsing |
 | Orchestration | `tracking/Tracker.kt` | Runs a check from start to finish |
