@@ -3,6 +3,21 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.3.1 (14 December 2026)
+
+- The airline list now also has the major airlines of other countries (Air Canada, British
+  Airways, Lufthansa, Icelandair, Fiji Airways, Qantas, Emirates and others), under their own
+  heading below the United States ones. Indian airlines (Air India, Air India Express, IndiGo,
+  SpiceJet, Akasa Air, Alliance Air and Star Air) have a heading of their own.
+
+## 0.3.0 (14 December 2026)
+
+- Add flight now has an Airline drop-down, so only the number has to be typed: pick Delta, type
+  1006, and it looks up DL1006. It lists the main United States airlines and the regional ones
+  that sell flights under their own name. "Other airline" is first in the list, for any airline
+  not on it, and there the full number is typed as before.
+- The airline last used is chosen again the next time.
+
 ## 0.2.0 (14 December 2026)
 
 A new look for the main page.

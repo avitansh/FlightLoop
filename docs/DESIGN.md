@@ -147,6 +147,7 @@ It keeps the checks running on time and carries the "At gate" and "Boarded" butt
 | Leaving the airport | `logic/AirportExit.kt` | The exit and connection rules |
 | Stage dots | `logic/FlightSteps.kt` | Which stages to show under a flight, and their state |
 | Card summary | `logic/FlightSummary.kt` | The status badge, delay measure, actual or planned times, and the folded texts line |
+| Airline list | `logic/Airlines.kt` | The airlines in the Add flight drop-down, and how an airline and a number make a flight number |
 | Opening screen | `ui/SplashScreen.kt` | The logo screen shown at start |
 | Screens and colours | `ui/HomeScreen.kt`, `ui/MainActivity.kt` | The flight card, and the page colour shared by every screen |
 | Text queue | `logic/OutboxPlanner.kt` | What to send, retry or drop |

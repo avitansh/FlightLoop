@@ -11,6 +11,8 @@ data class Settings(
     val recipients: List<Recipient> = emptyList(),
     /** One group conversation (MMS) to everyone, instead of a separate text to each person. */
     val groupText: Boolean = false,
+    /** The airline code last chosen in the Add flight box, so the next flight starts on it. Null means "other". */
+    val lastAirline: String? = null,
     val sendShared: Boolean = true,
     val sendDelays: Boolean = true,
     val sendGateChanges: Boolean = true,

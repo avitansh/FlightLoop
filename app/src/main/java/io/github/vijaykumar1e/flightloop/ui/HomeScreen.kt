@@ -44,6 +44,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -81,6 +83,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,7 +91,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.vijaykumar1e.flightloop.R
 import io.github.vijaykumar1e.flightloop.api.FlightSource
+import io.github.vijaykumar1e.flightloop.data.Store
+import io.github.vijaykumar1e.flightloop.logic.Airline
 import io.github.vijaykumar1e.flightloop.logic.AirportExit
+import io.github.vijaykumar1e.flightloop.logic.Airlines
 import io.github.vijaykumar1e.flightloop.logic.BadgeTone
 import io.github.vijaykumar1e.flightloop.logic.FlightBadge
 import io.github.vijaykumar1e.flightloop.logic.FlightMatcher
@@ -149,7 +155,7 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showAdd = true },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                icon = { Icon(Icons.Filled.Add, contentDescription = "Add flight") },
                 text = { Text("Add flight") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -620,19 +626,90 @@ private sealed interface Lookup {
     data class Failed(val message: String) : Lookup
 }
 
+/** A drop-down of airlines. "Other airline" is first, for any airline not listed, where the full number is typed. */
+@Composable
+private fun AirlineField(airline: Airline?, onPick: (Airline?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                airline?.label ?: "Other airline (type the full number)",
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Choose airline")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Other airline (type the full number)") },
+                onClick = {
+                    onPick(null)
+                    open = false
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("United States", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
+                onClick = {},
+                enabled = false,
+            )
+            for (option in Airlines.US) {
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        onPick(option)
+                        open = false
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("India", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
+                onClick = {},
+                enabled = false,
+            )
+            for (option in Airlines.INDIA) {
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        onPick(option)
+                        open = false
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Other countries", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
+                onClick = {},
+                enabled = false,
+            )
+            for (option in Airlines.WORLD) {
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        onPick(option)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddFlightDialog(state: AppState, messages: Messages, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var ident by rememberSaveable { mutableStateOf("") }
+    // The airline starts as the one used last time; null is "Other airline", where the full number is typed.
+    var airlineCode by rememberSaveable { mutableStateOf(state.settings.lastAirline) }
     var origin by rememberSaveable { mutableStateOf("") }
     var dateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var lookup by remember { mutableStateOf<Lookup>(Lookup.Idle) }
     var showPicker by remember { mutableStateOf(false) }
 
     val date = LocalDate.parse(dateText)
-    val cleanIdent = FlightMatcher.normaliseIdent(ident)
+    val airline = Airlines.byCode(airlineCode)
+    val cleanIdent = FlightMatcher.normaliseIdent(Airlines.flightNumber(airline, ident))
     val cleanOrigin = origin.trim().uppercase().ifEmpty { null }
     val provider = FlightSource.provider
     val hasKey = FlightSource.key.isNotBlank()
@@ -644,6 +721,7 @@ private fun AddFlightDialog(state: AppState, messages: Messages, onDismiss: () -
         } else {
             Tracker.addPending(cleanIdent, date, from)
         }
+        Store.update { it.copy(settings = it.settings.copy(lastAirline = airlineCode)) }
         Tracker.kick(context, force = true)
         onDismiss()
     }
@@ -679,16 +757,28 @@ private fun AddFlightDialog(state: AppState, messages: Messages, onDismiss: () -
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                AirlineField(
+                    airline = airline,
+                    onPick = {
+                        airlineCode = it?.code
+                        lookup = Lookup.Idle
+                    },
+                )
                 OutlinedTextField(
                     value = ident,
                     onValueChange = {
                         ident = it
                         lookup = Lookup.Idle
                     },
-                    label = { Text("Flight number") },
-                    placeholder = { Text("UA123") },
+                    label = { Text(if (airline != null) "Flight number" else "Full flight number") },
+                    placeholder = { Text(if (airline != null) "1006" else "UA123") },
+                    supportingText = airline?.let { { Text(if (cleanIdent.length > it.code.length) "Looks up $cleanIdent" else "Just the number, such as 1006") } },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    keyboardOptions = if (airline != null) {
+                        KeyboardOptions(keyboardType = KeyboardType.Number)
+                    } else {
+                        KeyboardOptions(capitalization = KeyboardCapitalization.Characters)
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {

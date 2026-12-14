@@ -80,8 +80,9 @@ the phone while a flight is being followed.
    No contacts permission is needed: Android's own picker hands over just the number chosen.
 4. Work through the "Finish setup" card on the home screen: SMS, notifications, background
    running and location.
-5. Tap "Add flight". AirLabs lists flights about 10 hours before departure; earlier ones are
-   saved and picked up automatically.
+5. Tap "Add flight". Choose the airline from the list and type just the number (Delta and 1006
+   looks up DL1006), or choose "Other airline" and type the full number. AirLabs lists flights
+   about 10 hours before departure; earlier ones are saved and picked up automatically.
 
 On recent Android versions a sideloaded app may be refused the SMS permission. If that happens,
 open the app's App info page, tap the three-dot menu and choose "Allow restricted settings".
