@@ -32,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -626,10 +628,20 @@ private sealed interface Lookup {
     data class Failed(val message: String) : Lookup
 }
 
-/** A drop-down of airlines. "Other airline" is first, for any airline not listed, where the full number is typed. */
+/**
+ * A drop-down of airlines in two steps: "Other airline" and the country headings come first, and choosing a
+ * heading opens that country's airlines, with a Back item. "Other airline" is for any airline not listed,
+ * where the full number is typed.
+ */
 @Composable
 private fun AirlineField(airline: Airline?, onPick: (Airline?) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // The country whose airlines are showing, or null for the first step.
+    var group by remember { mutableStateOf<String?>(null) }
+    fun close() {
+        open = false
+        group = null
+    }
     Box(Modifier.fillMaxWidth()) {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -640,55 +652,38 @@ private fun AirlineField(airline: Airline?, onPick: (Airline?) -> Unit) {
             )
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Choose airline")
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text("Other airline (type the full number)") },
-                onClick = {
-                    onPick(null)
-                    open = false
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("United States", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
-                onClick = {},
-                enabled = false,
-            )
-            for (option in Airlines.US) {
+        DropdownMenu(expanded = open, onDismissRequest = { close() }) {
+            val airlines = Airlines.GROUPS.firstOrNull { it.first == group }?.second
+            if (airlines == null) {
                 DropdownMenuItem(
-                    text = { Text(option.label) },
+                    text = { Text("Other airline (type the full number)") },
                     onClick = {
-                        onPick(option)
-                        open = false
+                        onPick(null)
+                        close()
                     },
                 )
-            }
-            DropdownMenuItem(
-                text = { Text("India", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
-                onClick = {},
-                enabled = false,
-            )
-            for (option in Airlines.INDIA) {
+                for ((name, list) in Airlines.GROUPS) {
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "${list.size} airlines") },
+                        onClick = { group = name },
+                    )
+                }
+            } else {
                 DropdownMenuItem(
-                    text = { Text(option.label) },
-                    onClick = {
-                        onPick(option)
-                        open = false
-                    },
+                    text = { Text(group.orEmpty(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") },
+                    onClick = { group = null },
                 )
-            }
-            DropdownMenuItem(
-                text = { Text("Other countries", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
-                onClick = {},
-                enabled = false,
-            )
-            for (option in Airlines.WORLD) {
-                DropdownMenuItem(
-                    text = { Text(option.label) },
-                    onClick = {
-                        onPick(option)
-                        open = false
-                    },
-                )
+                for (option in airlines) {
+                    DropdownMenuItem(
+                        text = { Text(option.label) },
+                        onClick = {
+                            onPick(option)
+                            close()
+                        },
+                    )
+                }
             }
         }
     }

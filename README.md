@@ -81,7 +81,8 @@ the phone while a flight is being followed.
 4. Work through the "Finish setup" card on the home screen: SMS, notifications, background
    running and location.
 5. Tap "Add flight". Choose the airline from the list and type just the number (Delta and 1006
-   looks up DL1006), or choose "Other airline" and type the full number. AirLabs lists flights
+   looks up DL1006), or choose "Other airline" and type the full number. The airline list opens
+   by country: United States, India and Other countries. AirLabs lists flights
    about 10 hours before departure; earlier ones are saved and picked up automatically.
 
 On recent Android versions a sideloaded app may be refused the SMS permission. If that happens,

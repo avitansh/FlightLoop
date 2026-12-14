@@ -112,6 +112,13 @@ object Airlines {
 
     val ALL: List<Airline> = US + INDIA + WORLD
 
+    /** The headings shown first in the Add flight list; choosing one opens its airlines. */
+    val GROUPS: List<Pair<String, List<Airline>>> = listOf(
+        "United States" to US,
+        "India" to INDIA,
+        "Other countries" to WORLD,
+    )
+
     fun byCode(code: String?): Airline? = code?.let { wanted -> ALL.firstOrNull { it.code == wanted } }
 
     /**

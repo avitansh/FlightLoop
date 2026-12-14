@@ -3,6 +3,11 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.3.2 (14 December 2026)
+
+- The airline list opens in two steps: "Other airline" and the headings United States, India and
+  Other countries come first, and choosing a heading shows its airlines, with a Back arrow.
+
 ## 0.3.1 (14 December 2026)
 
 - The airline list now also has the major airlines of other countries (Air Canada, British

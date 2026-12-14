@@ -33,6 +33,7 @@ class AirlinesTest {
 
     @Test
     fun theListHasNoDuplicatesAndCanBeLookedUpByCode() {
+        assertEquals(Airlines.ALL, Airlines.GROUPS.flatMap { it.second })
         assertEquals(Airlines.ALL.size, Airlines.ALL.map { it.code }.toSet().size)
         assertEquals(Airlines.ALL.size, Airlines.ALL.map { it.name }.toSet().size)
         assertTrue(Airlines.ALL.all { it.code.length == 2 })
