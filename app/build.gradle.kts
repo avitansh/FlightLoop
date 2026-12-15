@@ -28,8 +28,8 @@ android {
         applicationId = "io.github.vijaykumar1e.flightloop"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.3.3"
+        versionCode = 9
+        versionName = "0.3.5"
         buildConfigField("String", "AIRLABS_API_KEY", "\"$airLabsKey\"")
     }
 

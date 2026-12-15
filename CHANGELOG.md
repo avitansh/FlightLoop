@@ -3,6 +3,19 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.3.5 (15 December 2026)
+
+- The note at the bottom of the main page is gone (it is still under About in Settings), and the
+  "Add flight" button now sits in the bottom right corner with more room for the flights above it.
+- The airline list starts with the most used airlines: United, American, Delta and Southwest.
+  They are still under United States too.
+
+## 0.3.4 (15 December 2026)
+
+- Each flight's card now shows a short greeting: "Have a safe trip!" once the flight is added,
+  "Have a safe flight!" after it departs, and "Welcome to <city>! Hope you enjoyed the trip." after
+  it lands. The greetings are shown in the app only; no text is sent for them.
+
 ## 0.3.3 (14 December 2026)
 
 - The opening screen shows the version number at the bottom.

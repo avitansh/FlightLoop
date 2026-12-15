@@ -5,7 +5,10 @@ import io.github.vijaykumar1e.flightloop.logic.FlightBadge
 import io.github.vijaykumar1e.flightloop.logic.FlightSummary
 import io.github.vijaykumar1e.flightloop.logic.SentText
 import io.github.vijaykumar1e.flightloop.model.EventKind
+import io.github.vijaykumar1e.flightloop.model.FlightPhase
+import io.github.vijaykumar1e.flightloop.model.FlightSnapshot
 import io.github.vijaykumar1e.flightloop.model.SmsStatus
+import io.github.vijaykumar1e.flightloop.model.TrackedFlight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,6 +32,26 @@ class FlightSummaryTest {
         assertEquals(FlightBadge("Landed", BadgeTone.QUIET), FlightSummary.badge(airborne.copy(actualOn = ARRIVAL - 15 * MINUTE)))
         // A cancellation outranks whatever else the reading says.
         assertEquals(FlightBadge("Cancelled", BadgeTone.BAD), FlightSummary.badge(airborne.copy(cancelled = true)))
+    }
+
+    @Test
+    fun theCardGreetsTheTravellerAtEachStage() {
+        val s = sampleFlight()
+        fun flight(snapshot: FlightSnapshot?, phase: FlightPhase = FlightPhase.ACTIVE) =
+            TrackedFlight(id = "f", ident = "UA123", date = "2026-12-07", phase = phase, snapshot = snapshot)
+
+        assertEquals("Have a safe trip!", FlightSummary.greeting(flight(null, FlightPhase.PENDING)))
+        assertEquals("Have a safe trip!", FlightSummary.greeting(flight(s)))
+        assertEquals("Have a safe flight!", FlightSummary.greeting(flight(s.copy(actualOut = DEPARTURE))))
+        assertEquals("Have a safe flight!", FlightSummary.greeting(flight(s.copy(actualOff = DEPARTURE + 20 * MINUTE))))
+        val landed = s.copy(actualOff = DEPARTURE + 20 * MINUTE, actualOn = ARRIVAL - 10 * MINUTE)
+        assertEquals("Welcome to San Francisco! Hope you enjoyed the trip.", FlightSummary.greeting(flight(landed)))
+        assertEquals(
+            "Welcome! Hope you enjoyed the trip.",
+            FlightSummary.greeting(flight(landed.copy(destination = landed.destination.copy(city = null)), FlightPhase.DONE)),
+        )
+        assertEquals(null, FlightSummary.greeting(flight(s.copy(cancelled = true))))
+        assertEquals(null, FlightSummary.greeting(flight(null, FlightPhase.DONE)))
     }
 
     @Test

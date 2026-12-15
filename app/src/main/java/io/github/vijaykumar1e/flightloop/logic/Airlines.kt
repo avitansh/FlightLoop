@@ -112,6 +112,9 @@ object Airlines {
 
     val ALL: List<Airline> = US + INDIA + WORLD
 
+    /** The airlines used most, offered at the top of the list without opening a heading. */
+    val POPULAR: List<Airline> = listOf("UA", "AA", "DL", "WN").map { code -> US.first { it.code == code } }
+
     /** The headings shown first in the Add flight list; choosing one opens its airlines. */
     val GROUPS: List<Pair<String, List<Airline>>> = listOf(
         "United States" to US,

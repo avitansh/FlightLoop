@@ -53,6 +53,9 @@ The main page, Settings and that screen share one light blue colour. Each flight
 - the two airports like a boarding pass, with the departure and arrival times, gates, and
   baggage claim once landed. Actual times replace the planned ones as they become known, and a
   moved departure also shows "was 2:30 PM";
+- a greeting line under them: "Have a safe trip!" once the flight is added, "Have a safe flight!"
+  after it departs, and "Welcome to <city>! Hope you enjoyed the trip." after it lands. These are
+  shown in the app only and are never texted;
 - a line of dots for the stages (Flight, At gate, Boarded, Departed, Landed, Left airport). A
   dot turns solid with a tick as each text goes out, and the line fills in behind it;
 - "At gate" and "Boarded" buttons while they can be tapped;
@@ -81,8 +84,9 @@ the phone while a flight is being followed.
 4. Work through the "Finish setup" card on the home screen: SMS, notifications, background
    running and location.
 5. Tap "Add flight". Choose the airline from the list and type just the number (Delta and 1006
-   looks up DL1006), or choose "Other airline" and type the full number. The airline list opens
-   by country: United States, India and Other countries. AirLabs lists flights
+   looks up DL1006), or choose "Other airline" and type the full number. The airline list starts with
+   United, American, Delta and Southwest, then opens by country: United States, India and Other
+   countries. AirLabs lists flights
    about 10 hours before departure; earlier ones are saved and picked up automatically.
 
 On recent Android versions a sideloaded app may be refused the SMS permission. If that happens,

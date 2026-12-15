@@ -1,8 +1,10 @@
 package io.github.vijaykumar1e.flightloop.logic
 
+import io.github.vijaykumar1e.flightloop.model.FlightPhase
 import io.github.vijaykumar1e.flightloop.model.FlightSnapshot
 import io.github.vijaykumar1e.flightloop.model.Progress
 import io.github.vijaykumar1e.flightloop.model.SmsStatus
+import io.github.vijaykumar1e.flightloop.model.TrackedFlight
 
 enum class BadgeTone { GOOD, WARN, BAD, QUIET }
 
@@ -26,6 +28,21 @@ object FlightSummary {
                 late <= -EventDetector.DELAY_THRESHOLD_MS -> FlightBadge("Early ${duration(-late)}", BadgeTone.WARN)
                 else -> FlightBadge("On time", BadgeTone.GOOD)
             }
+        }
+    }
+
+    /** A friendly line for the card, shown in the app only (never texted). Null when the flight is cancelled, diverted or not tracked. */
+    fun greeting(flight: TrackedFlight): String? {
+        val s = flight.snapshot
+        if (s == null) return "Have a safe trip!".takeIf { flight.phase != FlightPhase.DONE }
+        return when {
+            s.cancelled || s.diverted -> null
+            s.progress >= Progress.LANDED -> {
+                val city = s.destination.city?.trim()?.takeIf { it.isNotEmpty() }
+                (city?.let { "Welcome to $it! " } ?: "Welcome! ") + "Hope you enjoyed the trip."
+            }
+            s.progress >= Progress.LEFT_GATE -> "Have a safe flight!"
+            else -> "Have a safe trip!"
         }
     }
 

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -82,7 +81,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -161,18 +159,6 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
                 text = { Text("Add flight") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-            )
-        },
-        bottomBar = {
-            Text(
-                stringResource(R.string.dedication),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-                textAlign = TextAlign.Center,
             )
         },
     ) { padding ->
@@ -369,6 +355,9 @@ private fun FlightCard(flight: TrackedFlight, messages: Messages, steps: List<Fl
             }
             flight.lastError?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            FlightSummary.greeting(flight)?.let {
+                Text(it, style = MaterialTheme.typography.titleSmall, color = scheme.primary)
             }
             if (steps.isNotEmpty()) ProgressLine(steps, container)
             val tappable = steps.filter { it.state == StepState.CAN_TAP && it.tap != null }
@@ -662,6 +651,16 @@ private fun AirlineField(airline: Airline?, onPick: (Airline?) -> Unit) {
                         close()
                     },
                 )
+                for (option in Airlines.POPULAR) {
+                    DropdownMenuItem(
+                        text = { Text(option.label) },
+                        onClick = {
+                            onPick(option)
+                            close()
+                        },
+                    )
+                }
+                HorizontalDivider()
                 for ((name, list) in Airlines.GROUPS) {
                     DropdownMenuItem(
                         text = { Text(name) },
