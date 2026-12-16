@@ -3,6 +3,15 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.5.0 (16 December 2026)
+
+- The flight-details text now goes out about 2 hours before departure rather than as soon as the
+  flight is added, so it carries the times as they stand on the day. A flight added later than
+  that is texted straight away, as is a cancellation. Nothing else is texted before then either:
+  a delay or gate known by then is simply part of the first text. Tapping "At gate" or "Boarded"
+  earlier sends the flight details first, then the tapped text. The switch in Settings is now
+  "Flight details, 2 hours before departure".
+
 ## 0.4.2 (16 December 2026)
 
 - "From calendar" and "Add flight" now sit side by side, in the same colour.

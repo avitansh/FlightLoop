@@ -801,8 +801,8 @@ private fun AddFlightDialog(state: AppState, messages: Messages, fromCalendar: B
         Text(
             when (recipientCount) {
                 0 -> "Nobody is set to get texts, so nothing will be sent."
-                1 -> "Adding it texts the flight details to 1 person."
-                else -> "Adding it texts the flight details to $recipientCount people."
+                1 -> "The flight details are texted to 1 person about 2 hours before departure."
+                else -> "The flight details are texted to $recipientCount people about 2 hours before departure."
             },
             style = MaterialTheme.typography.bodySmall,
         )

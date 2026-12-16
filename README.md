@@ -32,7 +32,7 @@ Every kind of text has its own switch in Settings, and all are on to begin with.
 
 | Text | Sent when |
 |---|---|
-| Flight details | A flight is added |
+| Flight details | About 2 hours before departure (straight away if the flight is added later than that, or if it is cancelled) |
 | Delay, gate change, cancellation | The airline's data changes |
 | At the airport | The phone comes near the departure airport |
 | At the gate, Boarded | You tap the button in the app or the notification |

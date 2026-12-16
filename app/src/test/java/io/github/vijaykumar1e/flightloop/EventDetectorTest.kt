@@ -9,6 +9,7 @@ import io.github.vijaykumar1e.flightloop.model.FlightSnapshot
 import io.github.vijaykumar1e.flightloop.model.Progress
 import io.github.vijaykumar1e.flightloop.model.Settings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +31,23 @@ class EventDetectorTest {
             detection.events.single().text,
         )
         assertTrue("texts must stay plain ASCII to fit one SMS", detection.events.single().text.all { it.code < 128 })
+    }
+
+    @Test
+    fun firstTextWaitsUntilTwoHoursBeforeDeparture() {
+        val s = sampleFlight()
+        val fresh = Announced()
+        assertTrue(EventDetector.holdingFirstText(fresh, s, DEPARTURE - 5 * HOUR))
+        assertTrue(EventDetector.holdingFirstText(fresh, s, DEPARTURE - 2 * HOUR - MINUTE))
+        assertFalse(EventDetector.holdingFirstText(fresh, s, DEPARTURE - 2 * HOUR))
+        assertFalse(EventDetector.holdingFirstText(fresh, s, DEPARTURE - 90 * MINUTE))
+        // Bad news and a flight already under way are not held back.
+        assertFalse(EventDetector.holdingFirstText(fresh, s.copy(cancelled = true), DEPARTURE - 5 * HOUR))
+        assertFalse(EventDetector.holdingFirstText(fresh, s.copy(actualOut = DEPARTURE), DEPARTURE - 5 * HOUR))
+        // A departure moved later keeps the hold in step with it.
+        assertTrue(EventDetector.holdingFirstText(fresh, s.copy(estimatedOut = DEPARTURE + 3 * HOUR), DEPARTURE - HOUR))
+        // Once sent, there is nothing to hold.
+        assertFalse(EventDetector.holdingFirstText(shared(s), s, DEPARTURE - 5 * HOUR))
     }
 
     @Test

@@ -224,7 +224,7 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit) {
                 "Each kind of text can be switched off. They are listed in the order they happen.",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            ToggleRow("Flight details when a flight is added", settings.sendShared) { on ->
+            ToggleRow("Flight details, 2 hours before departure", settings.sendShared) { on ->
                 updateSettings { it.copy(sendShared = on) }
             }
             ToggleRow("Delays of 15 minutes or more", settings.sendDelays) { on ->

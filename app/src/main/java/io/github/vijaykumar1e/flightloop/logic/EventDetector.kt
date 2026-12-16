@@ -15,6 +15,24 @@ data class Detection(val events: List<Event>, val announced: Announced)
 object EventDetector {
     const val DELAY_THRESHOLD_MS = 15 * 60_000L
 
+    /** The flight-details text waits until this close to departure, rather than going out when the flight is added. */
+    const val FIRST_TEXT_LEAD_MS = 2 * 60 * 60_000L
+
+    /**
+     * True while the first text is still being held back: nothing has been texted yet, the flight is not
+     * cancelled or under way, and departure is more than [FIRST_TEXT_LEAD_MS] away. Nothing is texted or
+     * remembered in the meantime; the first text carries whatever the times are by then.
+     */
+    fun holdingFirstText(prev: Announced, s: FlightSnapshot, now: Long): Boolean {
+        if (prev.shared || s.cancelled || s.progress != Progress.NONE) return false
+        val departure = s.plannedDeparture ?: return false
+        return departure - now > FIRST_TEXT_LEAD_MS
+    }
+
+    /** What the first text sends, used when an earlier tap (At gate, Boarded) needs it out of the way first. */
+    fun firstText(prev: Announced, s: FlightSnapshot, settings: Settings, messages: Messages): Detection =
+        detect(prev, s, settings, messages)
+
     fun detect(prev: Announced, s: FlightSnapshot, settings: Settings, messages: Messages): Detection {
         if (!prev.shared) {
             val announced = prev.copy(

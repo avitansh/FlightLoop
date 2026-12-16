@@ -14,7 +14,8 @@ flowchart TD
     add["Add flight<br/>number, date, optional airport code"] --> listed{"Listed by AirLabs yet?<br/>about 10 hours ahead"}
     listed -- "No" --> saved["Saved for later<br/>checked every 3 hours"]
     saved --> listed
-    listed -- "Yes" --> details(["Text: Flight details"])
+    listed -- "Yes" --> wait["Wait until about 2 hours before departure<br/>(nothing texted; a cancellation goes straight out)"]
+    wait --> details(["Text: Flight details"])
     details --> before
 
     subgraph before["Before departure: sent as they happen"]

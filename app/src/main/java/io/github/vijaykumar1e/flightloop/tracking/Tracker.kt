@@ -8,6 +8,7 @@ import io.github.vijaykumar1e.flightloop.api.FlightApiException
 import io.github.vijaykumar1e.flightloop.api.FlightSource
 import io.github.vijaykumar1e.flightloop.data.Store
 import io.github.vijaykumar1e.flightloop.logic.AirportExit
+import io.github.vijaykumar1e.flightloop.logic.Detection
 import io.github.vijaykumar1e.flightloop.logic.Event
 import io.github.vijaykumar1e.flightloop.logic.EventDetector
 import io.github.vijaykumar1e.flightloop.logic.FlightMatcher
@@ -233,8 +234,10 @@ object Tracker {
             Store.update { state ->
                 val flight = state.flights.firstOrNull { it.id == flightId } ?: return@update state
                 val s = flight.snapshot ?: return@update state
-                val told = flight.announced
-                if (s.cancelled || told.boarded) return@update state
+                if (s.cancelled || flight.announced.boarded) return@update state
+                // A tap before the flight-details text has gone out sends that text first, so the tap makes sense.
+                val first = if (flight.announced.shared) null else EventDetector.firstText(flight.announced, s, state.settings, messages)
+                val told = first?.announced ?: flight.announced
                 val (event, announced) = when (kind) {
                     EventKind.AT_GATE -> {
                         if (told.atGate || !state.settings.sendAtGate) return@update state
@@ -249,7 +252,7 @@ object Tracker {
                 state.copy(
                     flights = state.flights.map { if (it.id == flightId) it.copy(announced = announced) else it },
                     outbox = OutboxPlanner.append(
-                        state.outbox, flightId, listOf(event), state.settings.activeRecipients, now, state.settings.groupText,
+                        state.outbox, flightId, first?.events.orEmpty() + event, state.settings.activeRecipients, now, state.settings.groupText,
                     ),
                 )
             }
@@ -385,7 +388,11 @@ object Tracker {
 
         Store.update { state ->
             val current = state.flights.firstOrNull { it.id == flight.id } ?: return@update state
-            val detection = EventDetector.detect(current.announced, s, state.settings, messages)
+            val detection = if (EventDetector.holdingFirstText(current.announced, s, now)) {
+                Detection(emptyList(), current.announced)
+            } else {
+                EventDetector.detect(current.announced, s, state.settings, messages)
+            }
             var announced = detection.announced
             var events = detection.events
             if (nearAirport && !announced.atAirport && !announced.atGate && !announced.boarded) {
