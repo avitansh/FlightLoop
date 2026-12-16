@@ -3,9 +3,13 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.4.2 (16 December 2026)
+
+- "From calendar" and "Add flight" now sit side by side, in the same colour.
+
 ## 0.4.1 (16 December 2026)
 
-- A "From calendar" button sits above "Add flight" on the main page. It opens the list of calendar
+- A "From calendar" button sits next to "Add flight" on the main page. It opens the list of calendar
   flights straight away; tapping one goes on to Add flight with everything filled in.
 
 ## 0.4.0 (16 December 2026)

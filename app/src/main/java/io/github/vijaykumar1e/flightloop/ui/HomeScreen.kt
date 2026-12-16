@@ -161,7 +161,7 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
             )
         },
         floatingActionButton = {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         addFromCalendar = true
@@ -169,8 +169,8 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
                     },
                     icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
                     text = { Text("From calendar") },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
                 ExtendedFloatingActionButton(
                     onClick = {
