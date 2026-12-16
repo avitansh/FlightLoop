@@ -3,6 +3,13 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.4.0 (16 December 2026)
+
+- "Find in my calendar" in Add flight lists the flights in the phone's calendar that are not added
+  yet, such as the "Flight to Denver (UA 486)" events Gmail adds from booking emails. Tapping one
+  fills in the airline, number, airport and date and looks the flight up. It asks for the
+  Calendar permission the first time, and only reads events whose title starts "Flight to".
+
 ## 0.3.5 (15 December 2026)
 
 - The note at the bottom of the main page is gone (it is still under About in Settings), and the
