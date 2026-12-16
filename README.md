@@ -88,8 +88,9 @@ the phone while a flight is being followed.
    United, American, Delta and Southwest, then opens by country: United States, India and Other
    countries. AirLabs lists flights
    about 10 hours before departure; earlier ones are saved and picked up automatically.
-   Or tap "Find in my calendar" to pick from the flights in the phone's calendar (Gmail adds them
-   from booking emails as "Flight to Denver (UA 486)"); the first time, allow the Calendar
+   Or tap "From calendar" on the main page (or "Find in my calendar" inside Add flight) to pick
+   from the flights in the phone's calendar (Gmail adds them from booking emails as
+   "Flight to Denver (UA 486)"); the first time, allow the Calendar
    permission. Flights already added are not listed again.
 
 On recent Android versions a sideloaded app may be refused the SMS permission. If that happens,

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
@@ -64,6 +65,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -139,6 +141,8 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val messages = remember { Tracker.messages(context) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    // True when Add flight was opened from the "From calendar" button, so it starts on the calendar list.
+    var addFromCalendar by rememberSaveable { mutableStateOf(false) }
 
     val upcoming = state.flights.filter { it.phase != FlightPhase.DONE }
         .sortedBy { it.snapshot?.plannedDeparture ?: Long.MAX_VALUE }
@@ -157,13 +161,28 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showAdd = true },
-                icon = { Icon(Icons.Filled.Add, contentDescription = "Add flight") },
-                text = { Text("Add flight") },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        addFromCalendar = true
+                        showAdd = true
+                    },
+                    icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
+                    text = { Text("From calendar") },
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        addFromCalendar = false
+                        showAdd = true
+                    },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = "Add flight") },
+                    text = { Text("Add flight") },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
         },
     ) { padding ->
         LazyColumn(
@@ -205,7 +224,7 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
         }
     }
 
-    if (showAdd) AddFlightDialog(state, messages, onDismiss = { showAdd = false })
+    if (showAdd) AddFlightDialog(state, messages, fromCalendar = addFromCalendar, onDismiss = { showAdd = false })
 }
 
 @Composable
@@ -694,7 +713,7 @@ private fun AirlineField(airline: Airline?, onPick: (Airline?) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddFlightDialog(state: AppState, messages: Messages, onDismiss: () -> Unit) {
+private fun AddFlightDialog(state: AppState, messages: Messages, fromCalendar: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var ident by rememberSaveable { mutableStateOf("") }
@@ -737,6 +756,12 @@ private fun AddFlightDialog(state: AppState, messages: Messages, onDismiss: () -
     val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) loadCalendar() else Toast.makeText(context, "Calendar access was not allowed.", Toast.LENGTH_SHORT).show()
     }
+
+    fun openCalendar() {
+        if (CalendarReader.hasPermission(context)) loadCalendar() else calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+    }
+
+    LaunchedEffect(Unit) { if (fromCalendar) openCalendar() }
 
     // Fills the form from a calendar flight and looks it up straight away.
     fun useCalendarFlight(flight: CalendarFlight) {
@@ -791,12 +816,7 @@ private fun AddFlightDialog(state: AppState, messages: Messages, onDismiss: () -
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedButton(
-                    onClick = {
-                        if (CalendarReader.hasPermission(context)) loadCalendar() else calendarPermission.launch(Manifest.permission.READ_CALENDAR)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Find in my calendar") }
+                OutlinedButton(onClick = ::openCalendar, modifier = Modifier.fillMaxWidth()) { Text("Find in my calendar") }
                 AirlineField(
                     airline = airline,
                     onPick = {
