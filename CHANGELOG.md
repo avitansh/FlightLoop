@@ -3,6 +3,15 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.5.1 (17 December 2026)
+
+- When you are already at the airport as the flight details go out, that one text now says "At
+  DEN airport now." instead of being followed by an "At the airport" text with the same times.
+- With a connection, the second flight is no longer texted about while the first is still in the
+  air. The first flight's "Landed" goes out before anything for the next flight.
+- "Landed" is picked up sooner: a flight is checked every minute around its planned landing, and a
+  group text that has not gone through after 3 minutes (was 10) is sent as separate texts.
+
 ## 0.5.0 (16 December 2026)
 
 - The flight-details text now goes out about 2 hours before departure rather than as soon as the

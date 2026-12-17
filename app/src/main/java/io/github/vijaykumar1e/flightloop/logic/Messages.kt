@@ -33,7 +33,8 @@ class TimeFmt(use24h: Boolean) {
 /** Wording of every text. Departure times are local to the origin, arrival times local to the destination. */
 class Messages(val fmt: TimeFmt) {
 
-    fun shared(s: FlightSnapshot): String {
+    /** With [atAirport], the traveller is already there, so this one text stands in for a separate "At the airport" text. */
+    fun shared(s: FlightSnapshot, atAirport: Boolean = false): String {
         val route = "${s.ident} ${s.origin.code} to ${s.destination.code}"
         if (s.cancelled) return cancelled(s)
         if (s.progress != Progress.NONE) return "Flying $route. ${progress(s, s.progress)}"
@@ -43,6 +44,7 @@ class Messages(val fmt: TimeFmt) {
             append("Flying $route")
             if (dep != null) append(" on ${fmt.date(dep, s.origin.timezone)}")
             append(".")
+            if (atAirport) append(" At ${s.origin.code} airport now.")
             if (dep != null) append(" Departs ${depTime(s, dep)}${fromGate(s)}")
             if (dep != null && arr != null) append(", arrives ${arrTime(s, arr)}.") else if (dep != null) append(".")
             append(" FlightLoop will text updates.")

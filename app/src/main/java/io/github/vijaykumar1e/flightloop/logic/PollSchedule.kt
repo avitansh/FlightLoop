@@ -13,6 +13,9 @@ object PollSchedule {
     /** The persistent notification and its one-tap buttons appear this long before departure. */
     const val FOREGROUND_LEAD_MS = 6 * HOUR
 
+    /** How long after its planned landing a flight in the air is still checked every minute. */
+    private const val LANDING_LOOKOUT_MS = 30 * MINUTE
+
     /**
      * Milliseconds until the next check, or null when the flight no longer needs checking.
      * [watchingExit] keeps a landed flight alive until the traveller is seen leaving the airport.
@@ -38,10 +41,12 @@ object PollSchedule {
             Progress.LEFT_GATE -> 5 * MINUTE
             Progress.TOOK_OFF -> {
                 val untilLanding = s.plannedLanding?.let { it - now }
-                if (untilLanding != null && untilLanding > 30 * MINUTE) {
-                    minOf(15 * MINUTE, untilLanding - 30 * MINUTE).coerceAtLeast(3 * MINUTE)
-                } else {
-                    3 * MINUTE
+                when {
+                    untilLanding != null && untilLanding > 30 * MINUTE ->
+                        minOf(15 * MINUTE, untilLanding - 30 * MINUTE).coerceAtLeast(3 * MINUTE)
+                    // The feed can be late to report a landing, and the phone is only online again once on the ground.
+                    untilLanding != null && untilLanding > -LANDING_LOOKOUT_MS && untilLanding <= 5 * MINUTE -> MINUTE
+                    else -> 3 * MINUTE
                 }
             }
             Progress.LANDED -> 3 * MINUTE

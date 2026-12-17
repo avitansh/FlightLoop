@@ -34,6 +34,15 @@ class EventDetectorTest {
     }
 
     @Test
+    fun flightDetailsCanSayTheTravellerIsAlreadyAtTheAirport() {
+        assertEquals(
+            "Flying UA123 EWR to SFO on Mon 7 Dec. At EWR airport now. Departs 2:30 PM from gate C92, " +
+                "arrives 5:45 PM. FlightLoop will text updates.",
+            messages.shared(sampleFlight(), atAirport = true),
+        )
+    }
+
+    @Test
     fun firstTextWaitsUntilTwoHoursBeforeDeparture() {
         val s = sampleFlight()
         val fresh = Announced()

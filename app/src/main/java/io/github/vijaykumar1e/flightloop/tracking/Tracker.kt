@@ -212,7 +212,9 @@ object Tracker {
                 retireFinished(app, System.currentTimeMillis())
                 if (FlightSource.key.isNotBlank() && Net.isOnline(app)) {
                     val messages = messages(app)
-                    for (flight in Store.state.value.flights) {
+                    // Earliest departure first, so a connecting flight's landing is texted before the next flight's texts.
+                    val flights = Store.state.value.flights.sortedBy { it.snapshot?.plannedDeparture ?: Long.MAX_VALUE }
+                    for (flight in flights) {
                         if (flight.phase == FlightPhase.DONE) continue
                         val last = flight.lastPollAt
                         if (!force && last != null && System.currentTimeMillis() - last < MIN_POLL_GAP_MS) continue
@@ -374,7 +376,9 @@ object Tracker {
         val s = reading.copy(destination = reading.destination.copy(name = reading.destination.name ?: arrival?.name))
 
         val airport = location
-        val nearAirport = airport != null && wantsAirportCheck(flight, s, settings, now) &&
+        val nearAirport = airport != null &&
+            !AirportExit.awaitsInbound(flight.copy(snapshot = s), Store.state.value.flights, now) &&
+            wantsAirportCheck(flight, s, settings, now) &&
             LocationCheck.isWithin(context, airport.latitude, airport.longitude, AIRPORT_RADIUS_METRES)
 
         val canLocate = LocationCheck.hasPermission(context)
@@ -388,15 +392,22 @@ object Tracker {
 
         Store.update { state ->
             val current = state.flights.firstOrNull { it.id == flight.id } ?: return@update state
-            val detection = if (EventDetector.holdingFirstText(current.announced, s, now)) {
+            val waiting = AirportExit.awaitsInbound(current.copy(snapshot = s), state.flights, now)
+            val detection = if (EventDetector.holdingFirstText(current.announced, s, now) || (waiting && !s.cancelled)) {
                 Detection(emptyList(), current.announced)
             } else {
                 EventDetector.detect(current.announced, s, state.settings, messages)
             }
             var announced = detection.announced
             var events = detection.events
-            if (nearAirport && !announced.atAirport && !announced.atGate && !announced.boarded) {
-                events = events + Event(EventKind.AT_AIRPORT, messages.atAirport(s))
+            if (nearAirport && !waiting && !announced.atAirport && !announced.atGate && !announced.boarded) {
+                val first = events.indexOfFirst { it.kind == EventKind.SHARED }
+                if (first >= 0) {
+                    // The flight details and the arrival at the airport would read as the same text twice.
+                    events = events.toMutableList().also { it[first] = Event(EventKind.SHARED, messages.shared(s, atAirport = true)) }
+                } else {
+                    events = events + Event(EventKind.AT_AIRPORT, messages.atAirport(s))
+                }
                 announced = announced.copy(atAirport = true)
             }
             var seenAtDestination = current.seenAtDestination
@@ -439,11 +450,13 @@ object Tracker {
     private fun wantsDestination(s: FlightSnapshot, settings: Settings): Boolean =
         !s.cancelled && (settings.sendLeftAirport || (settings.sendLanded && s.destination.city.isNullOrBlank()))
 
-    /** Only look at the phone's location in the hours around departure, and never before the flight is shared. */
+    /** Only look at the phone's location in the hours around departure, and not while the first text is still being held. */
     private fun wantsAirportCheck(flight: TrackedFlight, s: FlightSnapshot, settings: Settings, now: Long): Boolean {
         val told = flight.announced
-        if (!settings.sendAirportArrival || !told.shared || told.atAirport || told.atGate || told.boarded) return false
+        if (!settings.sendAirportArrival || told.atAirport || told.atGate || told.boarded) return false
         if (s.cancelled || s.progress != Progress.NONE) return false
+        // Before the flight is shared, the phone's position only matters once the first text is due to go out.
+        if (EventDetector.holdingFirstText(told, s, now)) return false
         val untilDeparture = (s.plannedDeparture ?: return false) - now
         return untilDeparture in -2 * HOUR..6 * HOUR
     }

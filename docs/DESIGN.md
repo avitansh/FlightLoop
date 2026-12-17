@@ -57,6 +57,11 @@ Notes:
 
 - "At the gate" and "Boarded" are the only steps that need a tap. Everything else is automatic.
 - Pushback and take-off produce one "Departed" text, whichever is reported first.
+- If the phone is already at the airport when the flight details go out, that one text says so
+  ("At EWR airport now.") instead of a separate "At the airport" text repeating the same times.
+- A flight is not texted about while another tracked flight is still in the air towards its
+  departure airport, so the first flight's "Landed" always goes out first. This lasts until an hour
+  after that flight was due to land.
 - AirLabs does not flag diversions, so the "diverted" text in the code is not triggered at present.
 - The flight's card is greyed out from "Landed" onwards.
 - Under each flight, a line of dots shows the journey: a dot is solid with a tick once its text
@@ -107,7 +112,7 @@ messaging service to send.
 
 A group text is less dependable than a plain text: it needs mobile data, and Android can spend
 several minutes retrying before it reports a failure. So a group text is never retried by the
-app. If it fails, or has been in flight for 10 minutes, it is replaced by a separate plain text
+app. If it fails, or has been in flight for 3 minutes, it is replaced by a separate plain text
 to each person. A late success after that means the family gets the update twice, which is
 better than not at all.
 
@@ -132,7 +137,7 @@ departure is near.
 | 3 to 24 hours to departure | Every hour at most |
 | 1 to 3 hours to departure | Every 10 minutes |
 | Under 1 hour, or departure overdue | Every 5 minutes |
-| In the air | Every 15 minutes, then every 3 minutes near landing |
+| In the air | Every 15 minutes, then every 3 minutes near landing, every minute from 5 minutes before the planned landing until 30 minutes after |
 | Landed | Every 3 minutes, until the flight is finished |
 
 From 6 hours before departure until the flight is finished, a notification stays on the phone.

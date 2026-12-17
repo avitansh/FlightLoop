@@ -125,6 +125,18 @@ class PollScheduleTest {
     }
 
     @Test
+    fun aFlightDueToLandIsCheckedEveryMinuteUntilItIsReportedDown() {
+        val flight = tracked(sampleFlight().copy(actualOff = DEPARTURE + 25 * MINUTE))
+        val landing = ARRIVAL - 10 * MINUTE
+
+        assertEquals(10 * MINUTE, PollSchedule.nextDelay(flight, landing - 40 * MINUTE))
+        assertEquals(3 * MINUTE, PollSchedule.nextDelay(flight, landing - 20 * MINUTE))
+        assertEquals(MINUTE, PollSchedule.nextDelay(flight, landing - 3 * MINUTE))
+        assertEquals(MINUTE, PollSchedule.nextDelay(flight, landing + 20 * MINUTE))
+        assertEquals(3 * MINUTE, PollSchedule.nextDelay(flight, landing + 40 * MINUTE))
+    }
+
+    @Test
     fun anOldTookOffReadingDoesNotCloseTheFlightButAFreshOneDoes() {
         val airborne = sampleFlight().copy(actualOff = DEPARTURE + 25 * MINUTE)
         val longAfterLanding = ARRIVAL + 8 * HOUR
@@ -272,6 +284,38 @@ class AirportExitTest {
         assertFalse(watching(others = listOf(tracked(null))))
         assertTrue(watching(others = listOf(tracked(null, origin = "LAX"))))
         assertTrue(watching(others = listOf(tracked(null, date = "2026-12-14"))))
+    }
+
+    @Test
+    fun aFlightWaitsWhileAnotherIsStillInTheAirTowardsItsAirport() {
+        val feeder = sampleFlight().copy(
+            faFlightId = "feeder",
+            ident = "UA486",
+            origin = AirportRef("CLE", "KCLE", "Cleveland", "America/New_York"),
+            destination = AirportRef("EWR", "KEWR", "Newark", "America/New_York"),
+            scheduledOut = null,
+            estimatedOut = null,
+            scheduledOff = DEPARTURE - 3 * HOUR,
+            actualOff = DEPARTURE - 3 * HOUR,
+            scheduledOn = DEPARTURE - 30 * MINUTE,
+            scheduledIn = null,
+            estimatedIn = null,
+        )
+        fun tracked(id: String, snapshot: FlightSnapshot, phase: FlightPhase = FlightPhase.ACTIVE) =
+            TrackedFlight(id = id, ident = snapshot.ident, date = "2026-12-07", phase = phase, snapshot = snapshot)
+        val next = tracked("next", sampleFlight())
+        val inbound = tracked("feeder", feeder)
+        val now = DEPARTURE - 20 * MINUTE
+
+        assertTrue(AirportExit.awaitsInbound(next, listOf(inbound, next), now))
+        assertFalse("the first flight has nothing ahead of it", AirportExit.awaitsInbound(inbound, listOf(inbound, next), now))
+
+        val landed = inbound.copy(snapshot = feeder.copy(actualOn = DEPARTURE - 25 * MINUTE))
+        assertFalse(AirportExit.awaitsInbound(next, listOf(landed, next), now))
+        assertFalse(AirportExit.awaitsInbound(next, listOf(inbound.copy(phase = FlightPhase.DONE), next), now))
+        assertFalse("a flight that never reports landing cannot hold the next one for ever",
+            AirportExit.awaitsInbound(next, listOf(inbound, next), DEPARTURE + 2 * HOUR))
+        assertFalse(AirportExit.awaitsInbound(next.copy(snapshot = sampleFlight().copy(actualOff = DEPARTURE)), listOf(inbound, next), now))
     }
 
     @Test

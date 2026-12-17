@@ -19,6 +19,7 @@ object AirportExit {
     const val WATCH_MS = 3 * HOUR
     private const val SETTLE_MS = 45 * MINUTE
     private const val CONNECTION_MS = 12 * HOUR
+    private const val INBOUND_GRACE_MS = HOUR
 
     fun landedAt(s: FlightSnapshot): Long? = s.actualOn ?: s.actualIn
 
@@ -52,6 +53,27 @@ object AirportExit {
                 !next.cancelled && departs != null && departs in landed..landed + CONNECTION_MS &&
                     (next.origin.code.uppercase() in codes || next.origin.lookupCode.uppercase() in codes)
             }
+        }
+    }
+
+    /**
+     * True while a tracked flight is still in the air towards this flight's departure airport. Its
+     * "landed" text is owed first, so nothing about this flight is texted until it has gone out.
+     * Gives up [INBOUND_GRACE_MS] after the feeder was due, so a flight that never reports landing
+     * cannot hold this one back for good.
+     */
+    fun awaitsInbound(flight: TrackedFlight, all: List<TrackedFlight>, now: Long): Boolean {
+        val s = flight.snapshot ?: return false
+        val departs = s.plannedDeparture ?: return false
+        if (s.cancelled || s.progress != Progress.NONE) return false
+        val codes = setOf(s.origin.code.uppercase(), s.origin.lookupCode.uppercase())
+        return all.any { other ->
+            if (other.id == flight.id || other.phase == FlightPhase.DONE) return@any false
+            val inbound = other.snapshot ?: return@any false
+            val due = inbound.plannedLanding ?: return@any false
+            val inAir = inbound.progress == Progress.LEFT_GATE || inbound.progress == Progress.TOOK_OFF
+            inAir && !inbound.cancelled && !inbound.diverted && due <= departs && now <= due + INBOUND_GRACE_MS &&
+                (inbound.destination.code.uppercase() in codes || inbound.destination.lookupCode.uppercase() in codes)
         }
     }
 

@@ -22,10 +22,11 @@ object OutboxPlanner {
     const val SENDING_TIMEOUT_MS = 2 * MINUTE
 
     /**
-     * A group text goes over mobile data, and Android retries for several minutes before it
-     * reports a failure. Past this long in flight, it is given up on.
+     * A group text goes over mobile data, and Android retries for a while before it reports a
+     * failure. Past this long in flight, it is given up on. Kept short, as a landing text stuck here
+     * is a late landing text.
      */
-    const val GROUP_SENDING_TIMEOUT_MS = 10 * MINUTE
+    const val GROUP_SENDING_TIMEOUT_MS = 3 * MINUTE
     const val RETRY_GAP_MS = MINUTE
     const val STALE_MS = 15 * MINUTE
     const val RECENT_MS = 30 * MINUTE

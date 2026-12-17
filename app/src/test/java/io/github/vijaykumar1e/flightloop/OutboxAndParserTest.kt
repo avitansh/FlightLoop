@@ -112,11 +112,11 @@ class OutboxPlannerTest {
             .map { it.copy(status = SmsStatus.SENDING) }
 
         // Android can take several minutes over a group text, so it is not touched before then.
-        val recent = inFlight(5 * MINUTE)
+        val recent = inFlight(2 * MINUTE)
         assertEquals(recent, OutboxPlanner.replaceStuckGroups(recent, people, now))
         assertTrue(OutboxPlanner.plan(recent, now).send.isEmpty())
 
-        val replaced = OutboxPlanner.replaceStuckGroups(inFlight(11 * MINUTE), people, now)
+        val replaced = OutboxPlanner.replaceStuckGroups(inFlight(4 * MINUTE), people, now)
         assertEquals(listOf("Mum", "Dad"), replaced.map { it.toName })
         assertTrue(replaced.none { it.group })
     }
