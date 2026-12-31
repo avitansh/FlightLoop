@@ -133,7 +133,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val CARD_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.US)
-private val LOG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.US)
+private val LOG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM, HH:mm:ss", Locale.US)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -194,7 +194,8 @@ fun HomeScreen(state: AppState, onOpenSettings: () -> Unit) {
             if (state.flights.isEmpty()) {
                 item {
                     Text(
-                        "No flights yet. Add one and FlightLoop will text your family as it departs and lands.",
+                        "No flights yet. A flight in your calendar is added when you open the app on the day, or add one " +
+                            "yourself. FlightLoop will text your family as it departs and lands.",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
@@ -276,6 +277,13 @@ private fun SetupCard(state: AppState, onOpenSettings: () -> Unit) {
             add(
                 SetupStep("Allow notifications to get the At gate and Boarded buttons.", "Allow") {
                     plainLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
+            )
+        }
+        if (!status.calendar) {
+            add(
+                SetupStep("Allow the calendar so today's flight is added when you open the app.", "Allow") {
+                    plainLauncher.launch(Manifest.permission.READ_CALENDAR)
                 },
             )
         }
@@ -578,7 +586,7 @@ private fun TextsSection(flightId: String, texts: List<SentText>) {
         for (line in failed) SentTextRow(line)
         if (failed.isEmpty()) {
             Text(
-                "Latest: ${texts.last().text}",
+                "Latest: ${TimeFmt.stamped(texts.last().text, texts.last().at)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.outline,
                 maxLines = 1,

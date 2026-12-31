@@ -25,6 +25,12 @@ class TimeFmt(use24h: Boolean) {
         dateFormatter.format(Instant.ofEpochMilli(epochMs).atZone(zoneOrNull(timezone) ?: ZoneOffset.UTC))
 
     companion object {
+        private val stampFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
+
+        /** Puts the time an update was made, by the phone's clock, in front of its text. */
+        fun stamped(text: String, epochMs: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+            "[${stampFormatter.format(Instant.ofEpochMilli(epochMs).atZone(zone))}] $text"
+
         fun zoneOrNull(timezone: String?): ZoneId? =
             timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() }
     }

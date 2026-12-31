@@ -8,6 +8,7 @@ import io.github.vijaykumar1e.flightloop.api.FlightApiException
 import io.github.vijaykumar1e.flightloop.api.FlightSource
 import io.github.vijaykumar1e.flightloop.data.Store
 import io.github.vijaykumar1e.flightloop.logic.AirportExit
+import io.github.vijaykumar1e.flightloop.logic.CalendarFlights
 import io.github.vijaykumar1e.flightloop.logic.Detection
 import io.github.vijaykumar1e.flightloop.logic.Event
 import io.github.vijaykumar1e.flightloop.logic.EventDetector
@@ -35,8 +36,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -75,6 +78,7 @@ object Tracker {
     private const val MIN_POLL_GAP_MS = 45_000L
     private const val AIRPORT_RADIUS_METRES = 2_500f
     private const val HOUR = 3_600_000L
+    private const val MAX_REMOVED = 50
 
     private val mutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -110,13 +114,42 @@ object Tracker {
         }
     }
 
+    /** The app was opened: adds today's flights from the calendar, then checks every flight. */
+    fun opened(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            val now = Instant.now()
+            val zone = ZoneId.systemDefault()
+            val found = withContext(Dispatchers.IO) {
+                CalendarReader.read(app, now, ahead = Duration.ofDays(1), ownOnly = true)
+            }
+            Store.update { state ->
+                val added = CalendarFlights.today(found, state, now, zone).map {
+                    TrackedFlight(
+                        id = UUID.randomUUID().toString(),
+                        ident = it.ident,
+                        date = now.atZone(zone).toLocalDate().toString(),
+                        originFilter = it.origin,
+                    )
+                }
+                state.copy(flights = state.flights + added)
+            }
+            kick(app)
+        }
+    }
+
     /** Removes a flight and its texts from the app, including any text not yet sent. */
     fun remove(flightId: String) {
         Store.update { state ->
+            val gone = state.flights.filter { it.id == flightId }.map { CalendarFlights.key(it.ident, it.date) }
             val flights = state.flights.filterNot { it.id == flightId }
             val kept = flights.map { it.id }.toSet()
-            // Texts whose flight is gone go too; test texts, which belong to no flight, stay.
-            state.copy(flights = flights, outbox = state.outbox.filter { it.flightId == null || it.flightId in kept })
+            state.copy(
+                flights = flights,
+                // Texts whose flight is gone go too; test texts, which belong to no flight, stay.
+                outbox = state.outbox.filter { it.flightId == null || it.flightId in kept },
+                removed = (state.removed + gone).takeLast(MAX_REMOVED),
+            )
         }
     }
 

@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vijaykumar1e.flightloop.data.Store
 import io.github.vijaykumar1e.flightloop.sms.SmsSender
+import io.github.vijaykumar1e.flightloop.tracking.CalendarReader
 import io.github.vijaykumar1e.flightloop.tracking.LocationCheck
 import io.github.vijaykumar1e.flightloop.tracking.Tracker
 
@@ -65,7 +66,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        Tracker.kick(this)
+        Tracker.opened(this)
     }
 }
 
@@ -147,6 +148,7 @@ data class PermissionStatus(
     val batteryExempt: Boolean,
     val location: Boolean,
     val backgroundLocation: Boolean,
+    val calendar: Boolean,
 ) {
     companion object {
         fun read(context: Context): PermissionStatus = PermissionStatus(
@@ -158,6 +160,7 @@ data class PermissionStatus(
                 ?.isIgnoringBatteryOptimizations(context.packageName) ?: true,
             location = LocationCheck.hasPermission(context),
             backgroundLocation = LocationCheck.hasBackgroundPermission(context),
+            calendar = CalendarReader.hasPermission(context),
         )
     }
 }

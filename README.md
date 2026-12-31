@@ -1,6 +1,7 @@
 # FlightLoop
 
-An Android app that texts your family as your flight progresses. Enter a flight number and
+An Android app that texts your family as your flight progresses. Open it on the day and it picks up
+your flight from the phone's calendar, or enter a flight number yourself.
 FlightLoop sends SMS updates from your own phone number: flight details, delays, gate changes,
 departure, landing and leaving the airport. "At gate" and "Boarded" are one tap in the app or
 from the notification.
@@ -28,7 +29,8 @@ in each version is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## What gets texted
 
-Every kind of text has its own switch in Settings, and all are on to begin with.
+Every kind of text has its own switch in Settings, and all are on to begin with. Each text starts
+with the time it was made, by the phone's clock, such as "[14:05:32]".
 
 | Text | Sent when |
 |---|---|
@@ -81,9 +83,10 @@ the phone while a flight is being followed.
    `app-debug.apk` with `gradlew.bat assembleDebug`, or the signed `app-release.apk`.
 3. Add the people to text, from your contacts or by typing a number, then use "Send a test text".
    No contacts permission is needed: Android's own picker hands over just the number chosen.
-4. Work through the "Finish setup" card on the home screen: SMS, notifications, background
-   running and location.
-5. Tap "Add flight". Choose the airline from the list and type just the number (Delta and 1006
+4. Work through the "Finish setup" card on the home screen: SMS, notifications, calendar,
+   background running and location.
+5. Open the app on the day of the flight: today's flights in your own calendar are added by
+   themselves. To add one by hand, or ahead of time, tap "Add flight". Choose the airline from the list and type just the number (Delta and 1006
    looks up DL1006), or choose "Other airline" and type the full number. The airline list starts with
    United, American, Delta and Southwest, then opens by country: United States, India and Other
    countries. AirLabs lists flights

@@ -11,6 +11,7 @@ Green rounded boxes are texts. Each one can be switched off in Settings.
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#eaf2ff", "primaryTextColor": "#111111", "primaryBorderColor": "#1f6feb", "lineColor": "#1f6feb", "textColor": "#111111", "edgeLabelBackground": "#ffffff", "clusterBkg": "#f6f8fa", "clusterBorder": "#8b949e"}}}%%
 flowchart TD
+    calendar["App opened<br/>today's flights in the calendar"] --> listed
     add["Add flight<br/>number, date, optional airport code"] --> listed{"Listed by AirLabs yet?<br/>about 10 hours ahead"}
     listed -- "No" --> saved["Saved for later<br/>checked every 3 hours"]
     saved --> listed
@@ -148,7 +149,8 @@ It keeps the checks running on time and carries the "At gate" and "Boarded" butt
 | Part | File | Role |
 |---|---|---|
 | Rules for texts | `logic/EventDetector.kt` | Compares a new reading with what has been told |
-| Wording | `logic/Messages.kt` | The text of every message |
+| Wording | `logic/Messages.kt` | The text of every message, and the time put in front of it |
+| Calendar flights | `logic/CalendarFlights.kt` | Reads flights from calendar events, and picks the ones to add when the app opens |
 | Check timing | `logic/PollSchedule.kt` | When the next check is due |
 | Leaving the airport | `logic/AirportExit.kt` | The exit and connection rules |
 | Stage dots | `logic/FlightSteps.kt` | Which stages to show under a flight, and their state |

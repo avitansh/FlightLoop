@@ -1,6 +1,8 @@
 package io.github.vijaykumar1e.flightloop.logic
 
+import io.github.vijaykumar1e.flightloop.model.AppState
 import io.github.vijaykumar1e.flightloop.model.TrackedFlight
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,6 +32,9 @@ object CalendarFlights {
     private val PLACE = Regex("""^(.*?)\s*\b([A-Z]{3})$""")
     private val AIRPORT_SUFFIX = Regex("""-[\w ]*Intl$""")
 
+    /** A flight can still be waiting to leave this long after its planned time; past it, texts would be old news. */
+    private val DEPARTED_GRACE = Duration.ofHours(3)
+
     /** Null when the event is not a flight in that format. */
     fun parse(title: String?, location: String?, start: Long, timezone: String?): CalendarFlight? {
         val match = TITLE.matchEntire(title?.trim().orEmpty()) ?: return null
@@ -52,5 +57,24 @@ object CalendarFlights {
         return found.sortedBy { it.departure }
             .distinctBy { it.ident to it.date(fallback) }
             .filter { (it.ident to it.date(fallback).toString()) !in have }
+    }
+
+    /** Names one flight on one day. */
+    fun key(ident: String, date: String): String = "${FlightMatcher.normaliseIdent(ident)} $date"
+
+    /**
+     * The flights to add by themselves: leaving today by the phone's clock ([zone]), not long gone, and
+     * neither tracked already nor removed by the user.
+     */
+    fun today(found: List<CalendarFlight>, state: AppState, now: Instant, zone: ZoneId = ZoneId.systemDefault()): List<CalendarFlight> {
+        val today = now.atZone(zone).toLocalDate()
+        val known = state.flights.map { key(it.ident, it.date) }.toSet() + state.removed
+        val earliest = now.minus(DEPARTED_GRACE).toEpochMilli()
+        return found
+            .filter { it.departure >= earliest && Instant.ofEpochMilli(it.departure).atZone(zone).toLocalDate() == today }
+            // Flights picked from the calendar by hand are saved under the event's own date, which can differ from today.
+            .filter { key(it.ident, today.toString()) !in known && key(it.ident, it.date(zone).toString()) !in known }
+            .sortedBy { it.departure }
+            .distinctBy { it.ident }
     }
 }

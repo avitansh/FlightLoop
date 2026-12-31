@@ -3,6 +3,15 @@
 What changed in each version of FlightLoop, newest first. The version on a phone is shown in
 Settings, under About.
 
+## 0.6.0 (31 December 2026)
+
+- Opening the app adds today's flights from the phone's calendar by itself and follows them as usual,
+  so they no longer have to be added by hand. It needs the Calendar permission, which "Finish setup"
+  asks for. Only your own calendar is used, not ones other people share with you. A flight you
+  remove is not added again, and one that was due to leave more than 3 hours ago is left out.
+- Every text now starts with the time it was made, such as "[14:05:32]", by the phone's clock. The
+  texts listed in the app show the seconds too.
+
 ## 0.5.1 (17 December 2026)
 
 - When you are already at the airport as the flight details go out, that one text now says "At

@@ -165,4 +165,6 @@ data class AppState(
     val settings: Settings = Settings(),
     val flights: List<TrackedFlight> = emptyList(),
     val outbox: List<SmsEntry> = emptyList(),
+    /** Keys of flights the user removed, so the calendar does not add them again. */
+    val removed: List<String> = emptyList(),
 )

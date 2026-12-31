@@ -15,8 +15,16 @@ object CalendarReader {
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
-    /** Flights leaving from half a day ago to [ahead] from now. Blocking; call from a background dispatcher. */
-    fun read(context: Context, now: Instant = Instant.now(), ahead: Duration = Duration.ofDays(120)): List<CalendarFlight> {
+    /**
+     * Flights leaving from half a day ago to [ahead] from now. With [ownOnly], calendars other people share
+     * with the user are left out. Blocking; call from a background dispatcher.
+     */
+    fun read(
+        context: Context,
+        now: Instant = Instant.now(),
+        ahead: Duration = Duration.ofDays(120),
+        ownOnly: Boolean = false,
+    ): List<CalendarFlight> {
         if (!hasPermission(context)) return emptyList()
         val projection = arrayOf(
             CalendarContract.Events.TITLE,
@@ -25,7 +33,8 @@ object CalendarReader {
             CalendarContract.Events.EVENT_TIMEZONE,
         )
         val selection = "${CalendarContract.Events.TITLE} LIKE ? AND ${CalendarContract.Events.DTSTART} BETWEEN ? AND ? " +
-            "AND ${CalendarContract.Events.DELETED} = 0"
+            "AND ${CalendarContract.Events.DELETED} = 0" +
+            if (ownOnly) " AND ${CalendarContract.Events.OWNER_ACCOUNT} = ${CalendarContract.Events.ACCOUNT_NAME}" else ""
         val args = arrayOf(
             "Flight to %",
             now.minus(Duration.ofHours(12)).toEpochMilli().toString(),

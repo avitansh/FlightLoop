@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.github.vijaykumar1e.flightloop.data.Store
 import io.github.vijaykumar1e.flightloop.logic.OutboxPlanner
+import io.github.vijaykumar1e.flightloop.logic.TimeFmt
 import io.github.vijaykumar1e.flightloop.model.SmsEntry
 import io.github.vijaykumar1e.flightloop.model.SmsStatus
 import java.io.File
@@ -59,7 +60,7 @@ object SmsSender {
                 sendGroup(context, manager, entry)
                 return
             }
-            val parts = manager.divideMessage(entry.text)
+            val parts = manager.divideMessage(TimeFmt.stamped(entry.text, entry.createdAt))
             val sentIntents = ArrayList<PendingIntent>(parts.size)
             for (index in parts.indices) {
                 val intent = Intent(context, SmsResultReceiver::class.java)
@@ -88,7 +89,12 @@ object SmsSender {
         val file = pduFile(context, entry.id)
         file.parentFile?.mkdirs()
         file.writeBytes(
-            MmsPdu.sendRequest(numbers, entry.text, "T" + entry.id.filter { it.isLetterOrDigit() }.take(16), System.currentTimeMillis() / 1000),
+            MmsPdu.sendRequest(
+                numbers,
+                TimeFmt.stamped(entry.text, entry.createdAt),
+                "T" + entry.id.filter { it.isLetterOrDigit() }.take(16),
+                System.currentTimeMillis() / 1000,
+            ),
         )
         // Android's messaging service reads the message from this address; it is not shared with anything else.
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.mms", file)
